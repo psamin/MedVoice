@@ -10,3 +10,11 @@ router.get('/', async (_req, res) => {
     return res.status(500).json({
       ok: false,
       error: 'ELEVENLABS_API_KEY and ELEVENLABS_AGENT_ID must be set in .env',
+    });
+  }
+
+  const signedUrl = await getSignedUrl(ELEVENLABS_API_KEY, ELEVENLABS_AGENT_ID);
+  res.json({ signedUrl });
+});
+
+export default router;
