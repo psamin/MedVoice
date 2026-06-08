@@ -73,3 +73,31 @@ router.post('/transfer_to_human', (req, res) => {
     ok: true,
     transfer_status: 'mock_transfer_started',
     message: 'Mock transfer created',
+  });
+});
+
+router.post('/schedule_callback', (req, res) => {
+  const { preferred_window, phone, consent_id } = req.body;
+  console.log('[tool] schedule_callback', req.body);
+  logToolCall('schedule_callback', req.body);
+  save('callbacks', { preferred_window, phone, consent_id });
+  res.json({
+    ok: true,
+    callback_id: `callback_${Date.now()}`,
+    message: 'Callback scheduled in mock system',
+  });
+});
+
+router.post('/save_intake', (req, res) => {
+  const body = req.body;
+  console.log('[tool] save_intake', JSON.stringify(body, null, 2));
+  logToolCall('save_intake', body);
+  save('intakes', body);
+  res.json({
+    ok: true,
+    intake_id: `intake_${Date.now()}`,
+    message: 'Intake saved',
+  });
+});
+
+export default router;
