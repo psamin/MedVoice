@@ -168,3 +168,66 @@ const tools = [
       method: 'POST',
       request_body_schema: {
         type: 'object',
+        description: 'Full structured intake object.',
+        properties: {
+          caller: { type: 'object' },
+          incident: { type: 'object' },
+          vehicle: { type: 'object' },
+          at_fault: { type: 'object' },
+          insurance: { type: 'object' },
+          injuries: {
+            type: 'array',
+            description: 'List of injuries, each with body_region, description, severity, surgery, preexisting_same_area.',
+            items: { type: 'object' },
+          },
+          treatment: { type: 'object' },
+          damages: { type: 'object' },
+          consents: { type: 'object' },
+          routing: { type: 'object' },
+        },
+        required: ['caller', 'incident', 'routing'],
+      },
+    },
+  },
+];
+
+const body = {
+  conversation_config: {
+    agent: {
+      prompt: {
+        prompt: buildPrompt(),
+        llm: 'claude-sonnet-4-6',
+        tools,
+      },
+      first_message:
+        "Thanks for calling, this is Aria. Just so you know, this call may be recorded for quality and accuracy — is that alright? I'm here to help. Can you tell me a little about what happened?",
+      language: 'en',
+    },
+  },
+};
+
+console.log(`Configuring agent ${ELEVENLABS_AGENT_ID}...`);
+
+const res = await fetch(
+  `https://api.elevenlabs.io/v1/convai/agents/${ELEVENLABS_AGENT_ID}`,
+  {
+    method: 'PATCH',
+    headers: {
+      'xi-api-key': ELEVENLABS_API_KEY,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  }
+);
+
+if (!res.ok) {
+  const text = await res.text();
+  console.error(`ElevenLabs API error ${res.status}:`, text);
+  process.exit(1);
+}
+
+const data = await res.json();
+console.log('Agent configured successfully.');
+console.log('  Agent ID:   ', data.agent_id ?? ELEVENLABS_AGENT_ID);
+console.log('  Tools wired:', tools.map(t => t.name).join(', '));
+console.log('  Backend URL:', base);
