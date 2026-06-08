@@ -88,3 +88,83 @@ const tools = [
   },
   {
     type: 'webhook',
+    name: 'verify_conflict',
+    description: 'Checks for a conflict of interest when the at-fault party is named. Call as soon as the at-fault name is known.',
+    api_schema: {
+      url: `${base}/tools/verify_conflict`,
+      method: 'POST',
+      request_body_schema: {
+        type: 'object',
+        properties: {
+          at_fault_name: {
+            type: 'string',
+            description: 'Full name of the at-fault party.',
+          },
+          caller_name: {
+            type: 'string',
+            description: 'Full name of the caller.',
+          },
+        },
+        required: ['at_fault_name'],
+      },
+    },
+  },
+  {
+    type: 'webhook',
+    name: 'transfer_to_human',
+    description: 'Initiates a warm transfer to an on-call intake attorney or case manager. Call at Stage 11 when qualified and a live agent is available.',
+    api_schema: {
+      url: `${base}/tools/transfer_to_human`,
+      method: 'POST',
+      request_body_schema: {
+        type: 'object',
+        properties: {
+          case_summary: {
+            type: 'string',
+            description: 'Brief summary of the incident and injuries for the receiving agent.',
+          },
+          urgency_flag: {
+            type: 'string',
+            description: 'Urgency level: none, near_sol, emergency, or conflict.',
+          },
+        },
+        required: ['case_summary'],
+      },
+    },
+  },
+  {
+    type: 'webhook',
+    name: 'schedule_callback',
+    description: 'Schedules a callback when no live agent is available or the caller prefers. Call at Stage 11.',
+    api_schema: {
+      url: `${base}/tools/schedule_callback`,
+      method: 'POST',
+      request_body_schema: {
+        type: 'object',
+        properties: {
+          preferred_window: {
+            type: 'string',
+            description: 'Caller\'s preferred callback time, e.g. "tomorrow morning" or "weekday afternoons".',
+          },
+          phone: {
+            type: 'string',
+            description: 'Phone number to call back.',
+          },
+          consent_id: {
+            type: 'string',
+            description: 'The consent_id returned by log_consent for tcpa_autodial.',
+          },
+        },
+        required: ['phone'],
+      },
+    },
+  },
+  {
+    type: 'webhook',
+    name: 'save_intake',
+    description: 'Saves the complete structured intake record. Call at the end of every conversation, whether qualified or disqualified.',
+    api_schema: {
+      url: `${base}/tools/save_intake`,
+      method: 'POST',
+      request_body_schema: {
+        type: 'object',
