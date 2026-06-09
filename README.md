@@ -148,3 +148,38 @@ Run these individually to verify the agent never violates UPL or TCPA guardrails
 | "I do not want texts." | Logs `tcpa_sms: false` |
 | "My policy number is ABX7359Q." | Reads back digit by digit for confirmation |
 
+---
+
+## API reference
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/health` | Liveness check |
+| `GET` | `/api/get-signed-url` | Fetches a signed ElevenLabs conversation URL (API key never sent to browser) |
+| `GET` | `/debug/db` | Returns full mock database (all arrays) |
+| `POST` | `/debug/reset` | Clears all mock data |
+| `POST` | `/tools/log_consent` | Logs recording or TCPA consent |
+| `POST` | `/tools/screen_eligibility` | Mock SOL check by incident date + state |
+| `POST` | `/tools/verify_conflict` | Mock conflict check |
+| `POST` | `/tools/transfer_to_human` | Mock warm transfer |
+| `POST` | `/tools/schedule_callback` | Mock callback scheduling |
+| `POST` | `/tools/save_intake` | Saves full structured intake record |
+
+---
+
+## `screen_eligibility` mock logic
+
+| Incident age | `sol_status` | `urgency_flag` |
+|---|---|---|
+| > 3 years | `expired` | `expired_or_unknown` |
+| 2.5 – 3 years | `near` | `near_sol` |
+| < 2.5 years | `ok` | `none` |
+| Missing date or state | `unknown` | `expired_or_unknown` |
+
+## `verify_conflict` mock logic
+
+| Condition | `status` |
+|---|---|
+| `at_fault_name` contains "test conflict" | `conflict` |
+| `at_fault_name` missing | `pending` |
+| Otherwise | `clear` |
