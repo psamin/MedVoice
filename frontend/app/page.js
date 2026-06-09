@@ -128,3 +128,133 @@ export default function Home() {
             Refresh Debug Data
           </button>
           <button onClick={handleResetDb} style={{ ...s.btn, background: '#7f8c8d' }}>
+            Reset Debug Data
+          </button>
+        </div>
+
+        <section style={s.section}>
+          <h2 style={s.sectionTitle}>Event Log</h2>
+          <div style={s.logBox}>
+            {log.length === 0 && <span style={{ color: '#666' }}>No events yet.</span>}
+            {log.map(entry => (
+              <div key={entry.id} style={{ color: logColor(entry.type), marginBottom: 3 }}>
+                <span style={{ opacity: 0.55 }}>{entry.ts} </span>
+                <span style={{ fontWeight: 600 }}>[{entry.type}]</span>{' '}
+                {entry.text}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* ----- Intake Dashboard ----- */}
+        <section style={s.section}>
+          <h2 style={s.sectionTitle}>
+            Intake Dashboard
+            {dbLoading && (
+              <span style={{ fontSize: 13, fontWeight: 400, marginLeft: 8 }}>Loading…</span>
+            )}
+          </h2>
+
+          {!dbSnapshot ? (
+            <p style={s.muted}>
+              Run a call — this fills in automatically when the agent ends, or click “Refresh Debug Data”.
+            </p>
+          ) : !latestIntake ? (
+            <p style={s.muted}>
+              No <code>save_intake</code> recorded yet. The agent calls it at the end of the conversation.
+              {toolCallNames.length > 0 && (
+                <> Tools fired so far: <strong>{toolCallNames.join(', ')}</strong>.</>
+              )}
+            </p>
+          ) : (
+            <>
+              {/* Routing + screening summary chips */}
+              <div style={s.chipRow}>
+                <Chip
+                  label="Qualified"
+                  value={boolText(latestIntake.routing?.qualified)}
+                  tone={latestIntake.routing?.qualified ? 'good' : 'bad'}
+                />
+                <Chip label="Next step" value={latestIntake.routing?.next_step ?? '—'} />
+                <Chip
+                  label="Urgency"
+                  value={latestIntake.routing?.urgency_flag ?? '—'}
+                  tone={urgencyTone(latestIntake.routing?.urgency_flag)}
+                />
+                {latestEligibility && (
+                  <Chip
+                    label="SOL"
+                    value={latestEligibility.sol_status}
+                    tone={solTone(latestEligibility.sol_status)}
+                  />
+                )}
+                {latestConflict && (
+                  <Chip
+                    label="Conflict"
+                    value={latestConflict.status}
+                    tone={latestConflict.status === 'clear' ? 'good' : 'bad'}
+                  />
+                )}
+              </div>
+
+              <div style={s.grid}>
+                <Card title="Caller" obj={latestIntake.caller} />
+                <Card title="Incident" obj={latestIntake.incident} />
+                <Card title="Vehicle" obj={latestIntake.vehicle} />
+                <Card title="At fault" obj={latestIntake.at_fault} />
+                <Card title="Insurance" obj={latestIntake.insurance} />
+                <Card title="Treatment" obj={latestIntake.treatment} />
+                <Card title="Damages" obj={latestIntake.damages} />
+                <InjuriesCard injuries={latestIntake.injuries} />
+                <ConsentsCard consents={latestIntake.consents} fallback={consentRecords} />
+              </div>
+            </>
+          )}
+        </section>
+
+        {/* ----- Raw JSON (collapsible) ----- */}
+        {dbSnapshot && (
+          <section style={s.section}>
+            <button onClick={() => setShowRaw(v => !v)} style={s.linkBtn}>
+              {showRaw ? '▾ Hide' : '▸ Show'} raw /debug/db JSON
+            </button>
+            {showRaw && <pre style={s.jsonBox}>{JSON.stringify(dbSnapshot, null, 2)}</pre>}
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- helpers ---------- */
+
+function lastPayload(arr) {
+  if (!arr || arr.length === 0) return null;
+  return arr[arr.length - 1].payload;
+}
+
+function boolText(v) {
+  if (v === true) return 'Yes';
+  if (v === false) return 'No';
+  return '—';
+}
+
+function prettyKey(k) {
+  return k.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+}
+
+function prettyVal(v) {
+  if (v === null || v === undefined || v === '') return '—';
+  if (typeof v === 'boolean') return v ? 'Yes' : 'No';
+  if (Array.isArray(v)) return v.length ? v.join(', ') : '—';
+  if (typeof v === 'object') return JSON.stringify(v);
+  return String(v);
+}
+
+/* ---------- presentational components ---------- */
+
+function Chip({ label, value, tone }) {
+  const bg = tone === 'good' ? '#d4f4dd' : tone === 'bad' ? '#fde2e1' : tone === 'warn' ? '#fef3cd' : '#e9ecef';
+  const fg = tone === 'good' ? '#1b7a3d' : tone === 'bad' ? '#b3261e' : tone === 'warn' ? '#8a6d00' : '#495057';
+  return (
+    <div style={{ ...s.chip, background: bg, color: fg }}>
