@@ -258,3 +258,123 @@ function Chip({ label, value, tone }) {
   const fg = tone === 'good' ? '#1b7a3d' : tone === 'bad' ? '#b3261e' : tone === 'warn' ? '#8a6d00' : '#495057';
   return (
     <div style={{ ...s.chip, background: bg, color: fg }}>
+      <span style={{ opacity: 0.7, fontWeight: 600, textTransform: 'uppercase', fontSize: 10 }}>{label}</span>
+      <span style={{ fontWeight: 700 }}>{value}</span>
+    </div>
+  );
+}
+
+function Card({ title, obj }) {
+  const entries = obj && typeof obj === 'object' ? Object.entries(obj) : [];
+  return (
+    <div style={s.dataCard}>
+      <h3 style={s.cardTitle}>{title}</h3>
+      {entries.length === 0 ? (
+        <p style={s.muted}>Not captured</p>
+      ) : (
+        <dl style={s.dl}>
+          {entries.map(([k, v]) => (
+            <div key={k} style={s.row}>
+              <dt style={s.dt}>{prettyKey(k)}</dt>
+              <dd style={s.dd}>{prettyVal(v)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
+  );
+}
+
+function InjuriesCard({ injuries }) {
+  const list = Array.isArray(injuries) ? injuries : [];
+  return (
+    <div style={s.dataCard}>
+      <h3 style={s.cardTitle}>Injuries</h3>
+      {list.length === 0 ? (
+        <p style={s.muted}>None captured</p>
+      ) : (
+        list.map((inj, i) => (
+          <div key={i} style={{ marginBottom: 10, paddingBottom: 8, borderBottom: i < list.length - 1 ? '1px solid #eee' : 'none' }}>
+            <strong style={{ fontSize: 13 }}>{prettyVal(inj.body_region)}</strong>
+            <dl style={s.dl}>
+              {Object.entries(inj).filter(([k]) => k !== 'body_region').map(([k, v]) => (
+                <div key={k} style={s.row}>
+                  <dt style={s.dt}>{prettyKey(k)}</dt>
+                  <dd style={s.dd}>{prettyVal(v)}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
+
+function ConsentsCard({ consents, fallback }) {
+  // Prefer the structured consents object on the intake; fall back to log_consent rows.
+  const entries = consents && typeof consents === 'object' ? Object.entries(consents) : [];
+  return (
+    <div style={s.dataCard}>
+      <h3 style={s.cardTitle}>Consents</h3>
+      {entries.length > 0 ? (
+        <dl style={s.dl}>
+          {entries.map(([k, v]) => (
+            <div key={k} style={s.row}>
+              <dt style={s.dt}>{prettyKey(k)}</dt>
+              <dd style={s.dd}>{v?.granted === true ? 'Granted ✓' : v?.granted === false ? 'Denied ✗' : prettyVal(v)}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : fallback.length > 0 ? (
+        <dl style={s.dl}>
+          {fallback.map((c, i) => (
+            <div key={i} style={s.row}>
+              <dt style={s.dt}>{prettyKey(c.consent_type ?? 'consent')}</dt>
+              <dd style={s.dd}>{c.granted ? 'Granted ✓' : 'Denied ✗'}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p style={s.muted}>None captured</p>
+      )}
+    </div>
+  );
+}
+
+/* ---------- tone helpers ---------- */
+
+function statusColor(status) {
+  if (status === 'connected') return '#27ae60';
+  if (status === 'connecting') return '#e67e22';
+  return '#95a5a6';
+}
+
+function logColor(type) {
+  if (type === 'error') return '#e74c3c';
+  if (type === 'message') return '#74b9ff';
+  return '#55efc4';
+}
+
+function solTone(v) {
+  if (v === 'ok') return 'good';
+  if (v === 'near') return 'warn';
+  if (v === 'expired' || v === 'unknown') return 'bad';
+  return undefined;
+}
+
+function urgencyTone(v) {
+  if (v === 'none') return 'good';
+  if (v === 'near_sol') return 'warn';
+  if (v === 'expired_or_unknown' || v === 'emergency' || v === 'conflict') return 'bad';
+  return undefined;
+}
+
+/* ---------- styles ---------- */
+
+const s = {
+  page: { minHeight: '100vh', padding: '32px 16px' },
+  card: {
+    maxWidth: 920,
+    margin: '0 auto',
+    background: '#fff',
